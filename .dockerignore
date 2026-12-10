@@ -1,0 +1,7 @@
+data/
+.env
+__pycache__/
+node_modules/
+frontend/dist/
+*.pyc
+backend/static/

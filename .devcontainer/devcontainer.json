@@ -1,0 +1,20 @@
+{
+  "name": "Clipper Studio",
+  "image": "mcr.microsoft.com/devcontainers/python:3.12",
+  "features": {
+    "ghcr.io/devcontainers/features/node:1": {
+      "version": "22"
+    }
+  },
+  "postCreateCommand": "bash .devcontainer/setup.sh",
+  "postStartCommand": "bash start.sh",
+  "forwardPorts": [
+    7860
+  ],
+  "portsAttributes": {
+    "7860": {
+      "label": "Clipper Studio",
+      "onAutoForward": "openBrowser"
+    }
+  }
+}
