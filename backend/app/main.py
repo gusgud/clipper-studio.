@@ -516,6 +516,7 @@ class ClipPatch(BaseModel):
     auto_crop: bool | None = None   # true -> clear manual crop (use face detection)
     blur_bg: bool | None = None
     normalize: bool | None = None
+    subtitles: bool | None = None
 
 
 def _invalidate_export(c: dict) -> dict:
@@ -549,6 +550,8 @@ def patch_clip(cid: str, body: ClipPatch, user: dict = Depends(current_user)):
         f["blur_bg"] = body.blur_bg
     if body.normalize is not None:
         f["normalize"] = body.normalize
+    if body.subtitles is not None:
+        f["subtitles"] = body.subtitles
     if body.start is not None or body.end is not None:
         s = body.start if body.start is not None else c["start"]
         e = body.end if body.end is not None else c["end"]

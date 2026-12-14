@@ -149,7 +149,7 @@ def run_export(job: dict, db: DB, cfg: Settings, progress: Progress) -> None:
     ass_path = None
     words = [{**w, "start": w["start"] - start, "end": w["end"] - start}
              for w in clip["words"] if start <= (w["start"] + w["end"]) / 2 <= end]
-    if words:
+    if words and clip.get("subtitles", True):
         ass_path = cfg.tmp_dir / f"{clip['id']}.ass"
         ass_path.write_text(subtitles.build_ass(words, clip["aspect"], clip["preset"], clip["style"]))
 

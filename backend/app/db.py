@@ -44,6 +44,9 @@ class DB:
         self.path = str(path)
         with closing(self._c()) as c:
             c.executescript(SCHEMA)
+            ccols = {r[1] for r in c.execute("PRAGMA table_info(clips)")}
+            if "subtitles" not in ccols:   # 1 = subtitle ditempel saat export (default), 0 = disembunyikan
+                c.execute("ALTER TABLE clips ADD COLUMN subtitles INTEGER DEFAULT 1")
             c.commit()
 
     def _c(self) -> sqlite3.Connection:
@@ -143,6 +146,7 @@ class DB:
             d[k] = json.loads(d[k]) if d.get(k) else ([] if k != "style" else {})
         d["blur_bg"] = bool(d["blur_bg"])
         d["normalize"] = bool(d["normalize"])
+        d["subtitles"] = d.get("subtitles") is None or bool(d["subtitles"])
         return d
 
     def add_clip(self, project_id: str, **f: Any) -> str:
@@ -169,7 +173,7 @@ class DB:
         for k in CLIP_JSON:
             if k in f:
                 f[k] = json.dumps(f[k])
-        for k in ("blur_bg", "normalize"):
+        for k in ("blur_bg", "normalize", "subtitles"):
             if k in f:
                 f[k] = int(bool(f[k]))
         cols = ", ".join(f'"{k}"=?' for k in f)

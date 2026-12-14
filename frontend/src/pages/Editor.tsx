@@ -102,7 +102,7 @@ export default function Editor({ id }: { id: string }) {
             setNow(v.currentTime);
             if (c && v.currentTime >= c.end) { v.currentTime = c.start; }
           }} />
-        {line && <div style={capStyle}><span style={rs.box ? { background: "rgba(0,0,0,.6)", padding: "0.1em 0.35em", borderRadius: "0.2em" } : undefined}>{line.text}</span></div>}
+        {line && clip.subtitles !== false && <div style={capStyle}><span style={rs.box ? { background: "rgba(0,0,0,.6)", padding: "0.1em 0.35em", borderRadius: "0.2em" } : undefined}>{line.text}</span></div>}
       </div>
       <div className="flex items-center gap-3">
         <Btn variant="ghost" className="w-14 px-0" onClick={toggle} aria-label={playing ? "Jeda" : "Putar"}>{playing ? <Pause size={22} /> : <Play size={22} />}</Btn>
@@ -182,6 +182,10 @@ export default function Editor({ id }: { id: string }) {
       </Card>
 
       <Card className="space-y-3">
+        <label className="flex items-center gap-3 min-h-12">
+          <input type="checkbox" className="h-6 w-6 accent-zinc-400" checked={clip.subtitles !== false} onChange={(e) => patch({ subtitles: e.target.checked })} />
+          <span>Tampilkan subtitle di hasil ekspor</span>
+        </label>
         <label className="flex items-center gap-3 min-h-12">
           <input type="checkbox" className="h-6 w-6 accent-zinc-400" checked={clip.normalize} onChange={(e) => patch({ normalize: e.target.checked })} />
           <span>Normalisasi volume audio</span>
