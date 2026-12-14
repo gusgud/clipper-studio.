@@ -10,7 +10,7 @@ stop() { echo; echo "BERHENTI: $*"; exit 1; }
 BR="$(git branch --show-current)"
 say "Branch aktif: $BR"
 case "$BR" in main|master) stop "jangan jalankan di '$BR'. Pindah ke branch ai-finder-development dulu." ;; esac
-PY=python3; [ -x .venv/bin/python ] && PY=.venv/bin/python
+PY=python3; [ -x .venv/bin/python ] && PY="$PWD/.venv/bin/python"
 
 say "1/6 Memeriksa kecocokan kode (belum mengubah apa pun)"
 $PY scripts/patch_subtitle_toggle.py . --check || stop "kode di branch ini berbeda dari yang diperkirakan. Tidak ada yang diubah. Kirim hasil di atas ke Claude."
