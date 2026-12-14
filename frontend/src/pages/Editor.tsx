@@ -91,7 +91,7 @@ export default function Editor({ id }: { id: string }) {
       </div>
       <ErrorBox msg={err} />
 
-      <div className="preview-box relative mx-auto overflow-hidden rounded-2xl bg-gradient-to-b from-violet-950 to-slate-900"
+      <div className="preview-box relative mx-auto overflow-hidden rounded-2xl bg-gradient-to-b from-zinc-900 to-black"
         style={{ aspectRatio: String(ratio), width: `min(100%, ${60 * ratio}vh)` }}>
         <video ref={vref} src={src || undefined} playsInline preload="metadata" className="absolute inset-0 h-full w-full"
           style={{ objectFit: clip.blur_bg ? "contain" : "cover", objectPosition: `${(clip.crop_x ?? 0.5) * 100}% 50%` }}
@@ -130,7 +130,7 @@ export default function Editor({ id }: { id: string }) {
         {needsCrop && (
           <>
             <label className="flex items-center gap-3 min-h-12">
-              <input type="checkbox" className="h-6 w-6 accent-violet-500" checked={clip.blur_bg} onChange={(e) => patch({ blur_bg: e.target.checked })} />
+              <input type="checkbox" className="h-6 w-6 accent-zinc-400" checked={clip.blur_bg} onChange={(e) => patch({ blur_bg: e.target.checked })} />
               <span>Background blur (tanpa crop)</span>
             </label>
             {!clip.blur_bg && (
@@ -183,7 +183,7 @@ export default function Editor({ id }: { id: string }) {
 
       <Card className="space-y-3">
         <label className="flex items-center gap-3 min-h-12">
-          <input type="checkbox" className="h-6 w-6 accent-violet-500" checked={clip.normalize} onChange={(e) => patch({ normalize: e.target.checked })} />
+          <input type="checkbox" className="h-6 w-6 accent-zinc-400" checked={clip.normalize} onChange={(e) => patch({ normalize: e.target.checked })} />
           <span>Normalisasi volume audio</span>
         </label>
         <Field label="Judul klip (untuk nama file)"><input className={inputCls} defaultValue={clip.title || ""} key={clip.title} maxLength={120} onBlur={(e) => e.target.value !== (clip.title || "") && patch({ title: e.target.value })} /></Field>

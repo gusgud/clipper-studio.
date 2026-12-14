@@ -23,7 +23,9 @@ class Style:
     mode: str = "none"           # none | word | karaoke
     words_per_line: int = 4
     position: str = "bottom"     # top | middle | bottom
-    margin_pct: float = 12.0     # distance from the anchored edge, % of height
+    margin_pct: float = 12.0
+    x_pct: float | None = None
+    y_pct: float | None = None     # distance from the anchored edge, % of height
 
 
 PRESETS: dict[str, Style] = {
@@ -55,8 +57,8 @@ def resolve_style(preset: str, overrides: dict | None) -> Style:
     allowed = {k: v for k, v in overrides.items() if k in Style.__dataclass_fields__}
     clean: dict = {}
     for k, v in allowed.items():
-        if k in ("size_pct", "margin_pct", "outline_w", "shadow"):
-            clean[k] = max(0.0, min(float(v), 30.0))
+        if k in ("size_pct", "margin_pct", "outline_w", "shadow", "x_pct", "y_pct"):
+            clean[k] = max(0.0, min(float(v), 100.0 if k in ("x_pct", "y_pct") else 30.0))
         elif k == "words_per_line":
             clean[k] = max(1, min(int(v), 10))
         elif k in ("primary", "highlight", "outline"):
@@ -122,7 +124,7 @@ def build_ass(words: list[dict], aspect: str, preset: str = "classic_white",
     W, H = OUT_SIZES[aspect]
     size = max(12, int(H * st.size_pct / 100))
     margin = int(H * st.margin_pct / 100)
-    align = {"top": 8, "middle": 5, "bottom": 2}[st.position]
+    align = 5 if st.x_pct is not None and st.y_pct is not None else {"top": 8, "middle": 5, "bottom": 2}[st.position]
     border_style = 3 if st.box else 1
     back = _bgr("#000000", 0x70) if st.box else _bgr("#000000", 0x80)
     outline_c = back if st.box else _bgr(st.outline)

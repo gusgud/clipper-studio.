@@ -8,7 +8,7 @@ export function Card({ children, className = "" }: { children: React.ReactNode; 
 type BtnProps = React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: "primary" | "ghost" | "danger" };
 export function Btn({ variant = "primary", className = "", children, ...p }: BtnProps) {
   const v = {
-    primary: "bg-accent text-white active:bg-violet-700",
+    primary: "bg-accent text-white active:bg-zinc-600",
     ghost: "bg-surface2 text-ink active:bg-slate-700",
     danger: "bg-red-600/90 text-white active:bg-red-700",
   }[variant];

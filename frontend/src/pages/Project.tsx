@@ -60,7 +60,7 @@ export default function Project({ id }: { id: string }) {
               <Card className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <div className="font-medium min-w-0 break-words">{i + 1}. {c.title || "Klip"}</div>
-                  <span className="shrink-0 rounded-full bg-accent/20 text-violet-300 text-sm px-3 py-1">{Math.round(c.score)}</span>
+                  <span className="shrink-0 rounded-full bg-accent/20 text-zinc-300 text-sm px-3 py-1">{Math.round(c.score)}</span>
                 </div>
                 <div className="text-sm text-muted">{fmtTime(c.start)} – {fmtTime(c.end)} · {Math.round(c.end - c.start)} dtk{c.has_export ? " · sudah diekspor" : ""}</div>
                 {c.reasons?.length > 0 && <div className="text-xs text-muted">{c.reasons.join(" · ")}</div>}

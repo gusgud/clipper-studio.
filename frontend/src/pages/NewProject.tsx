@@ -49,7 +49,7 @@ function OptionsForm({ o, setO, models, presets, aspects }: { o: Opts; setO: (o:
         <Chips value={o.whisper_model} onChange={(v) => set("whisper_model", v)} options={models.map((m) => ({ v: m, t: m }))} />
       </Field>
       <label className="flex items-center gap-3 min-h-12">
-        <input type="checkbox" className="h-6 w-6 accent-violet-500" checked={o.blur_bg} onChange={(e) => set("blur_bg", e.target.checked)} />
+        <input type="checkbox" className="h-6 w-6 accent-zinc-400" checked={o.blur_bg} onChange={(e) => set("blur_bg", e.target.checked)} />
         <span>Background blur (video utuh di depan, bukan di-crop)</span>
       </label>
     </div>

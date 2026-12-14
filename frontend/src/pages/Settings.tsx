@@ -36,7 +36,7 @@ export default function Settings() {
         <Field group label="Model Whisper" hint="Model besar butuh lebih banyak RAM. Di Codespaces gratis, mulai dari tiny atau base.">
           <Chips value={s.whisper_model} onChange={(v) => set("whisper_model", v)} options={d.models.map((m: string) => ({ v: m, t: m }))} />
         </Field>
-        <label className="flex items-center gap-3 min-h-12"><input type="checkbox" className="h-6 w-6 accent-violet-500" checked={s.blur_bg} onChange={(e) => set("blur_bg", e.target.checked)} /><span>Background blur sebagai default</span></label>
+        <label className="flex items-center gap-3 min-h-12"><input type="checkbox" className="h-6 w-6 accent-zinc-400" checked={s.blur_bg} onChange={(e) => set("blur_bg", e.target.checked)} /><span>Background blur sebagai default</span></label>
         <ErrorBox msg={err} />
         <Btn className="w-full" onClick={save}>{saved ? "Tersimpan ✓" : "Simpan"}</Btn>
       </Card>

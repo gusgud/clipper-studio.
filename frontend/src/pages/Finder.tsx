@@ -54,7 +54,7 @@ export default function Finder() {
   return (
     <div className="space-y-5">
       <div className="space-y-2">
-        <div className="inline-flex items-center gap-2 text-violet-300 text-sm"><Search size={16} /> STANDALONE TOOL</div>
+        <div className="inline-flex items-center gap-2 text-zinc-300 text-sm"><Search size={16} /> STANDALONE TOOL</div>
         <h1 className="text-2xl font-semibold">AI Finder</h1>
         <p className="text-sm text-muted">Temukan bagian video yang berpotensi jadi klip. Hasilnya bisa dibuka di YouTube atau diteruskan ke Video Clipper.</p>
       </div>
@@ -98,7 +98,7 @@ export function FinderResults({ id }: { id: string }) {
   const job = project.job || {};
   const ytSource = project.source_type === "url" && typeof project.source_url === "string";
   return <div className="space-y-4">
-    <div className="flex items-start justify-between gap-3"><div><div className="text-sm text-violet-300 mb-1">AI FINDER / HASIL</div><h1 className="text-xl font-semibold break-all">{project.title || "Analisis video"}</h1></div><StatusBadge status={project.status}/></div>
+    <div className="flex items-start justify-between gap-3"><div><div className="text-sm text-zinc-300 mb-1">AI FINDER / HASIL</div><h1 className="text-xl font-semibold break-all">{project.title || "Analisis video"}</h1></div><StatusBadge status={project.status}/></div>
     <ErrorBox msg={error}/>
     {active && <Card className="space-y-3"><div className="font-medium">{job.message || "Menunggu proses..."}</div><Progress value={job.progress || 0}/><p className="text-xs text-muted">Transkripsi video berjalan di server. Video panjang dapat membutuhkan waktu lebih lama pada CPU gratis.</p></Card>}
     {project.status === "failed" && <Card className="space-y-2"><div className="text-red-300">{project.error || "Analisis gagal."}</div><Btn variant="ghost" onClick={()=>go("/finder")}>Coba sumber lain</Btn></Card>}
@@ -108,7 +108,7 @@ export function FinderResults({ id }: { id: string }) {
       {(project.clips || []).map((clip: any, i: number) => {
         const yt = ytSource ? youtubeAt(project.source_url, clip.start) : null;
         return <Card key={clip.id} className="space-y-3">
-          <div className="flex items-start justify-between gap-3"><div className="min-w-0"><div className="text-xs text-violet-300">MOMEN {String(i+1).padStart(2,"0")}</div><h3 className="font-semibold mt-1 break-words">{clip.title || "Momen menarik"}</h3></div><div className="shrink-0 text-right"><div className="text-lg font-semibold tabular-nums">{Math.round(clip.score)}</div><div className="text-[10px] text-muted">SKOR</div></div></div>
+          <div className="flex items-start justify-between gap-3"><div className="min-w-0"><div className="text-xs text-zinc-300">MOMEN {String(i+1).padStart(2,"0")}</div><h3 className="font-semibold mt-1 break-words">{clip.title || "Momen menarik"}</h3></div><div className="shrink-0 text-right"><div className="text-lg font-semibold tabular-nums">{Math.round(clip.score)}</div><div className="text-[10px] text-muted">SKOR</div></div></div>
           <div className="text-sm text-muted">{fmtTime(clip.start)} – {fmtTime(clip.end)} · {Math.round(clip.end-clip.start)} detik</div>
           <div className="space-y-1"><div className="text-xs font-medium text-muted">ALASAN DIPILIH</div><p className="text-sm">{(clip.reasons || []).join(" · ") || "Ritme dan struktur ucapan terdeteksi cocok untuk klip."}</p></div>
           <div className="space-y-1"><div className="text-xs font-medium text-muted">RINGKASAN TRANSKRIP</div><p className="text-sm text-muted leading-relaxed">{clip.summary || "Ringkasan tidak tersedia."}</p></div>
