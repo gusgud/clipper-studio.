@@ -33,6 +33,66 @@ def load_wav_float32(path: Path):
     return audio
 
 
+import inspect as _inspect
+import os as _os
+import re as _re
+
+# Petunjuk bahasa: membantu tanda baca dan huruf kapital pada model Base. Hanya dipakai jika bahasa dipilih.
+_PROMPTS = {
+    "id": "Berikut transkrip percakapan dalam bahasa Indonesia, lengkap dengan tanda baca dan huruf kapital.",
+    "en": "The following is a transcript of a conversation in English, with proper punctuation and capitalization.",
+}
+
+
+def _transcribe_options(model, language):
+    """Parameter transkripsi Whisper Base. WHISPER_TUNING=off = perilaku lama (untuk membandingkan)."""
+    opts = {"word_timestamps": True, "vad_filter": True, "beam_size": 1,
+            "language": None if language == "auto" else language}
+    if _os.environ.get("WHISPER_TUNING", "on").lower() != "off":
+        opts.update({
+            "beam_size": 3,
+            "condition_on_previous_text": False,   # cegah pengulangan/halusinasi yang menjalar
+            "vad_parameters": {"min_silence_duration_ms": 700},   # potong segmen di jeda wajar (subtitle lebih rapi)
+            "language_detection_segments": 4,      # deteksi bahasa dari beberapa potongan, bukan 30 detik pertama
+        })
+        if language in _PROMPTS:
+            opts["initial_prompt"] = _PROMPTS[language]
+    params = _inspect.signature(model.transcribe).parameters
+    if any(p.kind is _inspect.Parameter.VAR_KEYWORD for p in params.values()):
+        return opts
+    return {k: v for k, v in opts.items() if k in params}    # versi lama: lewati parameter yang tak dikenal
+
+
+def clean_segments(segs):
+    """Rapikan hasil: buang loop halusinasi, rapikan spasi, jaga timestamp tetap berurutan."""
+    out, run, prev_key = [], 0, None
+    for s in segs:
+        text = _re.sub(r"\s+", " ", s["text"]).strip()
+        if not text:
+            continue
+        key = _re.sub(r"[^\w]+", "", text.lower())
+        if key and key == prev_key:
+            run += 1
+            if run >= 2:      # kemunculan ke-3 dst yang identik berturut-turut = loop halusinasi
+                continue
+        else:
+            run, prev_key = 0, key
+        start = max(float(s["start"]), 0.0)
+        end = float(s["end"])
+        if end <= start:
+            end = start + 0.2
+        if out and start < out[-1]["end"]:
+            out[-1]["end"] = max(min(out[-1]["end"], start), out[-1]["start"] + 0.05)
+        words, cursor = [], start
+        for w in sorted(s.get("words", []), key=lambda x: x["start"]):
+            ws = min(max(float(w["start"]), cursor), end)
+            we = min(max(float(w["end"]), ws + 0.02), max(end, ws + 0.02))
+            words.append({"w": w["w"], "start": ws, "end": we})
+            cursor = we
+        out.append({"start": start, "end": end, "text": text, "words": words})
+    return out
+
+
 def transcribe_audio(audio: Path, *, model: str, language: str, models_dir: Path,
                      threads: int, duration: float,
                      on_progress: Callable[[float], None] | None = None) -> dict:
@@ -51,9 +111,7 @@ def transcribe_audio(audio: Path, *, model: str, language: str, models_dir: Path
                                          cpu_threads=threads, download_root=str(models_dir))
         m = _cache[model]
         samples = load_wav_float32(audio)
-        segs_iter, info = m.transcribe(  # type: ignore[attr-defined]
-            samples, language=None if language == "auto" else language,
-            word_timestamps=True, vad_filter=True, beam_size=1)
+        segs_iter, info = m.transcribe(samples, **_transcribe_options(m, language))  # type: ignore[attr-defined]
         out = []
         for s in segs_iter:
             words = [{"w": w.word.strip(), "start": float(w.start), "end": float(w.end)}
@@ -62,7 +120,7 @@ def transcribe_audio(audio: Path, *, model: str, language: str, models_dir: Path
                         "words": words})
             if on_progress and duration > 0:
                 on_progress(min(s.end / duration, 1.0))
-        return {"language": info.language, "segments": out}
+        return {"language": info.language, "segments": clean_segments(out)}
     except TranscribeError:
         raise
     except Exception as e:

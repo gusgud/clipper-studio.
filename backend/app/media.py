@@ -11,6 +11,14 @@ from typing import Callable
 OUT_SIZES = {"9:16": (1080, 1920), "16:9": (1920, 1080), "1:1": (1080, 1080)}
 
 
+import os as _os
+
+# Filter ucapan sebelum Whisper: buang dengung <80 Hz dan desis >7,6 kHz, ratakan suara pelan.
+# Murah di CPU. WHISPER_TUNING=off mematikannya (untuk membandingkan hasil).
+AUDIO_FILTER = ("highpass=f=80,lowpass=f=7600,dynaudnorm=f=250:g=15:m=10"
+                if _os.environ.get("WHISPER_TUNING", "on").lower() != "off" else "anull")
+
+
 class MediaError(RuntimeError):
     pass
 
@@ -39,7 +47,7 @@ def probe(path: Path) -> dict:
 
 
 def extract_audio(src: Path, dst: Path) -> None:
-    cmd = ["ffmpeg", "-y", "-v", "error", "-i", str(src), "-vn", "-ac", "1",
+    cmd = ["ffmpeg", "-y", "-v", "error", "-i", str(src), "-vn", "-af", AUDIO_FILTER, "-ac", "1",
            "-ar", "16000", "-c:a", "pcm_s16le", str(dst)]
     r = subprocess.run(cmd, capture_output=True, text=True, timeout=3600)
     if r.returncode != 0:
