@@ -156,8 +156,12 @@ def clean_options(raw: dict, base: dict) -> dict:
     if o["whisper_model"] not in transcribe.MODELS:
         raise HTTPException(422, "Model Whisper tidak valid.")
     o["blur_bg"] = bool(o["blur_bg"])
-    return {k: o[k] for k in ("clip_seconds", "max_clips", "aspect", "preset", "language",
-                              "whisper_model", "blur_bg")}
+    out = {k: o[k] for k in ("clip_seconds", "max_clips", "aspect", "preset", "language",
+                               "whisper_model", "blur_bg")}
+    brief = str(o.get("brief") or "").strip()[:4000]       # opsional; kosong = tidak disimpan
+    if brief:
+        out["brief"] = brief
+    return out
 
 
 def public_clip(c: dict) -> dict:
@@ -241,6 +245,7 @@ class UrlIn(BaseModel):
     preset: str | None = None
     blur_bg: bool | None = None
     whisper_model: str | None = None
+    brief: str | None = Field(None, max_length=4000)
 
 
 @app.post("/api/projects/url")
@@ -341,6 +346,7 @@ class UploadInit(BaseModel):
     preset: str | None = None
     blur_bg: bool | None = None
     whisper_model: str | None = None
+    brief: str | None = Field(None, max_length=4000)
 
 
 @app.post("/api/uploads")
@@ -451,6 +457,7 @@ def delete_project(pid: str, user: dict = Depends(current_user)):
 class RedetectIn(BaseModel):
     clip_seconds: int = Field(ge=10, le=180)
     max_clips: int = Field(ge=1, le=20)
+    brief: str | None = Field(None, max_length=4000)
 
 
 @app.post("/api/projects/{pid}/redetect")
@@ -460,6 +467,11 @@ def redetect(pid: str, body: RedetectIn, user: dict = Depends(current_user)):
         raise HTTPException(409, "Proyek sedang diproses.")
     opts = {**p["options"], "clip_seconds": body.clip_seconds,
             "max_clips": min(body.max_clips, cfg.max_clips)}
+    if body.brief is not None:   # None = biarkan brief lama; "" = hapus brief
+        new_brief = body.brief.strip()[:4000]
+        opts = {k: v for k, v in opts.items() if k != "brief"}
+        if new_brief:
+            opts["brief"] = new_brief
     db.update_project(pid, options=opts, status="queued", error=None)
     runner.submit(pid, "analyze")
     return public_project(db.project(pid))

@@ -110,8 +110,19 @@ def run_analyze(job: dict, db: DB, cfg: Settings, progress: Progress,
     progress(0.88, "Mencari momen menarik...")
     all_words = [w for s in tr["segments"] for w in s["words"]]
     target = float(opts.get("clip_seconds", 30))
+    brief_text = str(opts.get("brief") or "").strip()      # opsional: tanpa brief, jalurnya persis seperti dulu
+    parsed_brief, scorer = None, None
+    if brief_text:
+        from . import brief as brief_mod
+        parsed_brief = brief_mod.parse_brief(brief_text)
+        scorer = None if parsed_brief.empty() else brief_mod.make_scorer(parsed_brief, tr["segments"])
     cands = detect.detect_clips(tr["segments"], target=target,
-                                max_clips=min(int(opts.get("max_clips", 5)), cfg.max_clips))
+                                max_clips=min(int(opts.get("max_clips", 5)), cfg.max_clips), score_adjust=scorer)
+    if parsed_brief is not None or "brief_info" in opts:
+        new_opts = {k: v for k, v in opts.items() if k != "brief_info"}
+        if parsed_brief is not None:
+            new_opts["brief_info"] = brief_mod.application_info(parsed_brief, cands)
+        db.update_project(pid, options=new_opts)
     db.delete_clips(pid)
     for c in cands:
         db.add_clip(pid, start=c.start, end=c.end, score=c.score, title=c.title, reasons=c.reasons,

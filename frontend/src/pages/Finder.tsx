@@ -3,8 +3,8 @@ import { ArrowUpRight, FileVideo, Search, Scissors, Youtube } from "lucide-react
 import { api, fmtTime, msg, uploadFile } from "../api";
 import { Btn, Card, Chips, ErrorBox, Field, Progress, Spinner, StatusBadge, go, inputCls, usePoll } from "../ui";
 
-type Options = { language: string; clip_seconds: number; max_clips: number; aspect: string; preset: string; blur_bg: boolean; whisper_model: string };
-const defaults: Options = { language: "auto", clip_seconds: 30, max_clips: 8, aspect: "9:16", preset: "classic_white", blur_bg: false, whisper_model: "base" };
+type Options = { language: string; clip_seconds: number; max_clips: number; aspect: string; preset: string; blur_bg: boolean; whisper_model: string; brief: string };
+const defaults: Options = { language: "auto", clip_seconds: 30, max_clips: 8, aspect: "9:16", preset: "classic_white", blur_bg: false, whisper_model: "base", brief: "" };
 
 function youtubeAt(url: string, seconds: number): string | null {
   try {
@@ -78,6 +78,9 @@ export default function Finder() {
         </div>
         <Field label="Bahasa transkrip" group><Chips value={opts.language} onChange={v=>setOpts({...opts,language:v})} options={[{v:"auto",t:"Otomatis"},{v:"id",t:"Indonesia"},{v:"en",t:"English"}]} /></Field>
         <Field label="Model transkripsi" group><Chips value={opts.whisper_model} onChange={v=>setOpts({...opts,whisper_model:v})} options={[{v:"tiny",t:"Tiny · cepat"},{v:"base",t:"Base · seimbang"},{v:"small",t:"Small · lebih akurat"}]} /></Field>
+        <Field label="Campaign brief (opsional)" hint="Tulis kata kunci atau frasa penting. Tanda kutip untuk frasa persis. Awali larangan dengan 'jangan' atau 'hindari'. Bagian yang butuh makna atau visual (sentimen, proporsi gameplay, gaya editing) tidak bisa dinilai dari transkrip dan akan ditandai.">
+          <textarea className={inputCls + " py-3"} rows={5} maxLength={4000} value={opts.brief} onChange={e => setOpts({...opts, brief: e.target.value})} placeholder={'Contoh:\nFokus: "nama produk", reaksi seru\nHook kuat di awal: pertanyaan\nJangan ada spoiler'} />
+        </Field>
         {busy && source === "upload" && <div className="space-y-2"><Progress value={progress}/><p className="text-xs text-muted text-center">Upload {Math.round(progress*100)}% {progressInfo ? `· ${progressInfo}` : ""}</p>{progress < 1 && <Btn variant="ghost" onClick={()=>abortRef.current?.abort()}>Batalkan upload</Btn>}</div>}
         <ErrorBox msg={error}/>
         <Btn className="w-full" disabled={busy || (source === "upload" ? !file : !url.trim())} onClick={start}><Search size={18}/>{busy ? "Memulai analisis..." : "Cari momen terbaik"}</Btn>
@@ -102,6 +105,7 @@ export function FinderResults({ id }: { id: string }) {
     <ErrorBox msg={error}/>
     {active && <Card className="space-y-3"><div className="font-medium">{job.message || "Menunggu proses..."}</div><Progress value={job.progress || 0}/><p className="text-xs text-muted">Transkripsi video berjalan di server. Video panjang dapat membutuhkan waktu lebih lama pada CPU gratis.</p></Card>}
     {project.status === "failed" && <Card className="space-y-2"><div className="text-red-300">{project.error || "Analisis gagal."}</div><Btn variant="ghost" onClick={()=>go("/finder")}>Coba sumber lain</Btn></Card>}
+    {project.status === "ready" && <BriefPanel project={project} onDone={load} />}
     {project.status === "ready" && <>
       <div className="flex items-center justify-between"><h2 className="font-semibold">Momen ditemukan</h2><span className="text-sm text-muted">{project.clips?.length || 0} hasil</span></div>
       {!project.clips?.length && <Card className="text-sm text-muted">Belum ada momen yang cukup kuat terdeteksi dari transkrip ini.</Card>}
@@ -121,4 +125,33 @@ export function FinderResults({ id }: { id: string }) {
     </>}
     <Btn variant="ghost" className="w-full" onClick={()=>go("/finder")}>Cari video lain</Btn>
   </div>;
+}
+
+function BriefPanel({ project, onDone }: { project: any; onDone: () => void }) {
+  const info = project.options?.brief_info;
+  const [text, setText] = useState<string>(project.options?.brief || "");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState("");
+  const rerun = async () => {
+    setBusy(true); setErr("");
+    try {
+      await api(`/projects/${project.id}/redetect`, { method: "POST", body: {
+        clip_seconds: project.options?.clip_seconds || 30, max_clips: project.options?.max_clips || 8, brief: text } });
+      onDone();
+    } catch (e: any) { setErr(msg(e)); } finally { setBusy(false); }
+  };
+  const list = (label: string, items?: string[]) => items?.length ? <div className="text-sm"><span className="text-muted">{label}: </span>{items.join(", ")}</div> : null;
+  return <Card className="space-y-3">
+    <div className="font-medium">Campaign brief</div>
+    {info && <div className="space-y-1">
+      {list("Fokus", info.focus)}{list("Prioritas", info.priority)}{list("Hook", info.hook)}{list("Larangan", info.avoid)}
+      <div className="text-xs text-muted">{info.matched_clips} dari {info.total_clips} momen cocok dengan kriteria kata kunci brief.{info.matched_clips === 0 && info.total_clips > 0 ? " Tidak ada yang cocok, jadi urutan sama seperti tanpa brief." : ""}</div>
+      {info.not_assessed?.length > 0 && <div className="text-xs text-muted pt-1">Tidak dinilai dari transkrip: {info.not_assessed.join(" | ")}</div>}
+    </div>}
+    <Field label="Ubah brief lalu analisis ulang (tanpa transkripsi ulang)">
+      <textarea className={inputCls + " py-3"} rows={4} maxLength={4000} value={text} onChange={e => setText(e.target.value)} placeholder="Kosongkan untuk analisis tanpa brief" />
+    </Field>
+    <ErrorBox msg={err} />
+    <Btn variant="ghost" className="w-full" disabled={busy} onClick={rerun}>{busy ? "Memproses..." : "Analisis ulang dengan brief ini"}</Btn>
+  </Card>;
 }

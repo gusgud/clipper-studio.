@@ -90,7 +90,7 @@ def _title(text: str) -> str:
 
 
 def detect_clips(segments: list[dict], target: float, max_clips: int = 5,
-                 min_ratio: float = 0.6, max_ratio: float = 1.25) -> list[Candidate]:
+                 min_ratio: float = 0.6, max_ratio: float = 1.25, score_adjust=None) -> list[Candidate]:
     """segments: [{'start','end','text'}] sorted by time."""
     segs = [s for s in segments if s["text"].strip() and s["end"] > s["start"]]
     if not segs:
@@ -109,6 +109,9 @@ def detect_clips(segments: list[dict], target: float, max_clips: int = 5,
             window = segs[i:j + 1]
             score, reasons = _window_score(window)
             score -= abs(dur - target) / target * 8        # prefer the requested length
+            if score_adjust is not None:                  # opsional: campaign brief
+                delta, extra = score_adjust(window)
+                score, reasons = score + delta, extra + reasons    # urutan memakai skor mentah
             cands.append(Candidate(window[0]["start"], window[-1]["end"],
                                    round(max(score, 0), 1), _title(window[0]["text"]), reasons))
 
@@ -126,4 +129,6 @@ def detect_clips(segments: list[dict], target: float, max_clips: int = 5,
             picked.append(c)
         if len(picked) >= max_clips:
             break
+    for c in picked:                                  # sorted() stabil: urutan tidak berubah
+        c.score = min(c.score, 100.0)
     return sorted(picked, key=lambda c: c.score, reverse=True)
